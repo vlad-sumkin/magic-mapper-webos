@@ -456,6 +456,39 @@
         },
         { "name": "payload", "label": "Payload (JSON)", "type": "object", "required": true, "default": {}, "multiline": true }
       ]
+    },
+    {
+      "id": "shell_command",
+      "category": "automation",
+      "title": "Run a root shell script",
+      "summary": "Execute any shell command or script as root via /bin/sh -c.",
+      "editor": "fields",
+      "warning": "Runs directly as root on the TV. Use only trusted scripts and commands.",
+      "inputs": [
+        {
+          "name": "command",
+          "label": "Shell command",
+          "type": "string",
+          "required": true,
+          "multiline": true,
+          "placeholder": "/var/lib/webosbrew/scripts/my-script.sh"
+        },
+        {
+          "name": "background",
+          "label": "Run in background",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "name": "timeout",
+          "label": "Timeout (seconds)",
+          "type": "number",
+          "default": 15,
+          "min": 0.5,
+          "max": 120,
+          "step": 0.5
+        }
+      ]
     }
   ]
 }

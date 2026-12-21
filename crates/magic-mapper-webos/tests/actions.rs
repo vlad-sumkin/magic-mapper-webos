@@ -52,6 +52,10 @@ impl Services for Mock {
         self.record(json!("bluetooth"));
         Ok(!self.bluetooth_active)
     }
+    fn shell(&self, command: &str, background: bool, timeout: Duration) -> Result<()> {
+        self.record(json!(["shell", command, background, timeout.as_secs_f64()]));
+        Ok(())
+    }
 }
 
 #[test]
@@ -61,7 +65,7 @@ fn service_calls_match_recorded_python_actions() {
         .unwrap()
         .iter()
         .map(|action| action["id"].as_str().unwrap())
-        .filter(|id| *id != "luna_call")
+        .filter(|id| !matches!(*id, "luna_call" | "shell_command"))
         .collect();
     let mut versions = Vec::new();
     for fixture in [
@@ -122,6 +126,16 @@ fn every_catalog_action_uses_its_tv_contract() {
             "luna_call",
             json!({"endpoint":"luna://com.webos.notification/createToast","payload":{"message":"Hello"}}),
             json!([["com.webos.notification/createToast",{"message":"Hello"}]]),
+        ),
+        (
+            "shell_command",
+            json!({"command":"/var/lib/webosbrew/scripts/tg-screenshot.sh","background":true,"timeout":10}),
+            json!([[
+                "shell",
+                "/var/lib/webosbrew/scripts/tg-screenshot.sh",
+                true,
+                10.0
+            ]]),
         ),
         (
             "launch_app",
@@ -304,4 +318,41 @@ fn webhook_delivers_literal_payload_and_headers_to_loopback() {
     tv.webhook(&url, "POST", &["X-Test: yes"], Some(payload))
         .unwrap();
     handle.join().unwrap();
+}
+
+#[test]
+fn shell_runs_sync_and_background_commands() {
+    let dir = std::env::temp_dir().join(format!("mm-shell-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let marker = dir.join("ok");
+    let bg_marker = dir.join("bg");
+    let tv = Tv::new(10, Default::default());
+    tv.shell(
+        &format!("echo hi > '{}'", marker.display()),
+        false,
+        Duration::from_secs(5),
+    )
+    .unwrap();
+    assert_eq!(std::fs::read_to_string(&marker).unwrap().trim(), "hi");
+    assert_eq!(
+        tv.shell("exit 1", false, Duration::from_secs(5)),
+        Err(Error::Rejected)
+    );
+    assert_eq!(
+        tv.shell("   ", false, Duration::from_secs(5)),
+        Err(Error::Rejected)
+    );
+    tv.shell(
+        &format!("echo bg > '{}'", bg_marker.display()),
+        true,
+        Duration::from_secs(5),
+    )
+    .unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
+    while !bg_marker.exists() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(std::fs::read_to_string(&bg_marker).unwrap().trim(), "bg");
+    let _ = std::fs::remove_dir_all(&dir);
 }

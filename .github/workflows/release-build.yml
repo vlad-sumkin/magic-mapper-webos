@@ -7,6 +7,12 @@ on:
         description: Release tag the build is published under
         required: true
         type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag the build is published under (e.g. v2.7.0)
+        required: true
+        type: string
 
 jobs:
   build:
@@ -30,14 +36,18 @@ jobs:
       - run: mbx xtask package
         env:
           RELEASE_TAG: ${{ inputs.tag }}
+          SOURCE_REPOSITORY: ${{ github.repository }}
 
       - name: Attach release assets
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
-        run: >-
-          gh release upload "$TAG" dist/*.ipk dist/*.manifest.json dist/repo.json largeIcon.png
-          --repo "$GITHUB_REPOSITORY" --clobber
+        run: |
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target main --title "$TAG" --notes "Magic Mapper fork with native root shell_command support (synced with upstream)."
+          fi
+          gh release upload "$TAG" dist/*.ipk dist/*.manifest.json dist/repo.json largeIcon.png \
+            --repo "$GITHUB_REPOSITORY" --clobber
 
       - name: Publish the latest Homebrew index with CORS
         env:

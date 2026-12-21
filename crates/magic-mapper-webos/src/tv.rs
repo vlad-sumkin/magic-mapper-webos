@@ -8,7 +8,7 @@ use std::{
     io::Write,
     net::{TcpStream, ToSocketAddrs},
     path::Path,
-    process::Command,
+    process::{Command, Stdio},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -401,6 +401,33 @@ impl Services for Tv {
                 trace.lock().unwrap().bluetooth_failed = true;
             }
         })
+    }
+
+    fn shell(&self, command: &str, background: bool, timeout: Duration) -> Result<()> {
+        if command.contains('\0') || command.trim().is_empty() {
+            return Err(Error::Rejected);
+        }
+        let mut cmd = Command::new("/bin/sh");
+        cmd.args(["-c", command]);
+        if background {
+            let mut child = cmd
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()?;
+            // Reap in a lightweight thread so detached scripts never leave zombies.
+            let _ = std::thread::Builder::new()
+                .name("mm-shell-reap".into())
+                .spawn(move || {
+                    let _ = child.wait();
+                });
+            return Ok(());
+        }
+        if process::run(&mut cmd, Input::Bytes(b""), timeout, &self.stop)?.success {
+            Ok(())
+        } else {
+            Err(Error::Rejected)
+        }
     }
 }
 

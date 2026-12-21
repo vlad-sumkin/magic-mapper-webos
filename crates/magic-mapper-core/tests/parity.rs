@@ -20,7 +20,7 @@ fn every_button_can_be_a_source_and_target() {
 #[test]
 fn schemas_cover_catalog_and_reject_invalid_values() {
     let actions = catalog()["actions"].as_array().unwrap();
-    assert_eq!(actions.len(), 20);
+    assert_eq!(actions.len(), 21);
     for action in actions {
         let mut inputs = json!({});
         for field in action["inputs"].as_array().unwrap() {

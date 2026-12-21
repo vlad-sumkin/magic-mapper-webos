@@ -12,6 +12,9 @@ pub trait Services {
     fn webhook(&self, url: &str, method: &str, headers: &[&str], data: Option<&str>) -> Result<()>;
     fn tcp(&self, host: &str, port: u16, command: &str, timeout: Duration) -> Result<()>;
     fn toggle_bluetooth(&self) -> Result<bool>;
+    fn shell(&self, _command: &str, _background: bool, _timeout: Duration) -> Result<()> {
+        Err(Error::Missing)
+    }
 }
 
 pub fn toast(tv: &impl Services, message: &str) -> Result<()> {
@@ -129,6 +132,11 @@ pub fn execute(tv: &impl Services, action: &Action) -> Result<()> {
             Ok(on)=>notify(format!("Bluetooth: {}",if on{"on"}else{"off"})),
             Err(e)=>{let _=notify("Bluetooth toggle failed".into());Err(e)}
         },
+        "shell_command"=>tv.shell(
+            text("command"),
+            v["background"].as_bool().unwrap_or(true),
+            Duration::from_secs_f64(v["timeout"].as_f64().unwrap_or(15.0)),
+        ),
         _=>Err(Error::Missing)
     }
 }

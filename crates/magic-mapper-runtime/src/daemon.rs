@@ -87,7 +87,7 @@ fn worker(major: u32, effect: &Effect) -> Worker {
         Worker::Luma
     } else if list
         .iter()
-        .any(|a| matches!(a.function(), "curl" | "send_tcp_command"))
+        .any(|a| matches!(a.function(), "curl" | "send_tcp_command" | "shell_command"))
     {
         Worker::Network
     } else {
