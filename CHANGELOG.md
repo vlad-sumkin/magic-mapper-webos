@@ -1,5 +1,61 @@
 # Changelog
 
+## [2.8.0](https://github.com/vlad-sumkin/magic-mapper-webos/compare/v2.7.0...v2.8.0) (2026-12-21)
+
+
+### Features
+
+* add managed Magic Mapper wrapper ([31de815](https://github.com/vlad-sumkin/magic-mapper-webos/commit/31de815a22b90689b3c90827b242920da1ca848d))
+* add media playback, display info and validated Luna calls ([9fa71a4](https://github.com/vlad-sumkin/magic-mapper-webos/commit/9fa71a429293be6d48885616645f4c4d7b326949))
+* add native root shell_command action and auto-sync workflow ([bdcf581](https://github.com/vlad-sumkin/magic-mapper-webos/commit/bdcf58180336b57523fbc1012ef2edd3da172325))
+* add splash screen ([a8c9645](https://github.com/vlad-sumkin/magic-mapper-webos/commit/a8c9645ce77e6bf0b71f86ce8b5bb26fcb21eebb))
+* add the native SDL2 remote button editor ([7d88e34](https://github.com/vlad-sumkin/magic-mapper-webos/commit/7d88e348c92cd54cb246fb891001a92fdc79855e))
+* add TV-native webOS app ([485cc6a](https://github.com/vlad-sumkin/magic-mapper-webos/commit/485cc6a958c39bdfddd0a47902fde298729f74a1))
+* **core:** resolve per-app press gestures and validate more Luna controls ([8c7d16a](https://github.com/vlad-sumkin/magic-mapper-webos/commit/8c7d16a2121edd33a66e1abb377a5e3f1fef9cc5))
+* identify and map regional remote keys by code ([0c61f91](https://github.com/vlad-sumkin/magic-mapper-webos/commit/0c61f91c663c9d5259566de0ccd695abc7b10c6a))
+* migrate TV UI to SolidJS 2 ([60ed3c3](https://github.com/vlad-sumkin/magic-mapper-webos/commit/60ed3c35dad03aa632f49217ba00e90fa87b3201))
+* publish a Homebrew Channel repository index ([8d103f9](https://github.com/vlad-sumkin/magic-mapper-webos/commit/8d103f9aff21363c047210fb0d6f3d935dac5324))
+* run the mapper as a native daemon with a Rust controller ([b8a2ff7](https://github.com/vlad-sumkin/magic-mapper-webos/commit/b8a2ff7f913d3e0b2ae3c0f3c44880d4bd4733fb))
+* **runtime:** add Previous, Next, Play/Pause, Mute and Inputs to the button picker ([#57](https://github.com/vlad-sumkin/magic-mapper-webos/issues/57)) ([9d64941](https://github.com/vlad-sumkin/magic-mapper-webos/commit/9d649411465dea54f6aca39b9aab83dbc959c137))
+* **runtime:** dispatch gestures and share mapper controls with launchers ([5cf4b65](https://github.com/vlad-sumkin/magic-mapper-webos/commit/5cf4b65859acaf70116240edea6f00d299dea1f7))
+* **runtime:** embed the mapper daemon and editor in native launchers ([0b42751](https://github.com/vlad-sumkin/magic-mapper-webos/commit/0b427511fd695486fd7b1b2d267107e0e711906e))
+* **runtime:** inspect startup backups under the controller lock ([bc87ceb](https://github.com/vlad-sumkin/magic-mapper-webos/commit/bc87ceb9dc0e7dcc175ba1824f192dfe92898cc1))
+* **runtime:** share read-only mapper diagnostics in 1.1.0 ([d499c98](https://github.com/vlad-sumkin/magic-mapper-webos/commit/d499c98ba6c0e31d58ad1df9bd76ca0c2353f78c))
+* **runtime:** support confirmed startup recovery for remote mappers ([e5a1276](https://github.com/vlad-sumkin/magic-mapper-webos/commit/e5a127697f58b2770754b040be9d3676f87e5c04))
+* share the Rust mapping engine and webOS input handling ([cfb4ab8](https://github.com/vlad-sumkin/magic-mapper-webos/commit/cfb4ab828c5493188165c82fb99956a9fa446408))
+* support Entware Python 3, older webOS, IR input, and Bluetooth toggle ([#9](https://github.com/vlad-sumkin/magic-mapper-webos/issues/9)) ([7ea7f15](https://github.com/vlad-sumkin/magic-mapper-webos/commit/7ea7f15375b9e79fe58cc84bb5cd0f6f29bc75ce))
+* **ui:** edit gestures and app rules, test actions and restore backups ([bd5943f](https://github.com/vlad-sumkin/magic-mapper-webos/commit/bd5943f531268a683e8430546f25147f1ddad557))
+* **ui:** group button gestures and simplify remote navigation ([329711d](https://github.com/vlad-sumkin/magic-mapper-webos/commit/329711d6eb8d668d5d294d30d19ee1e4fe9dbbaa))
+* **ui:** group remote settings and preserve focus across menus ([879a6fd](https://github.com/vlad-sumkin/magic-mapper-webos/commit/879a6fd27d3aeead552c47b5607531820e8fa55e))
+* **ui:** prioritize startup recovery and simplify button capture ([13f2458](https://github.com/vlad-sumkin/magic-mapper-webos/commit/13f24582d9771d131e38569a31590e5cefb1f0a8))
+* **ui:** show other mapper startup and session details ([aad279e](https://github.com/vlad-sumkin/magic-mapper-webos/commit/aad279eaa0d8b71fd85e5f8adee9fb21d3b097b3))
+
+
+### Bug Fixes
+
+* clear Back sync suppression after key-down ([9a44ae5](https://github.com/vlad-sumkin/magic-mapper-webos/commit/9a44ae5f9bb336eecca0f2940f8381427fc34bbb))
+* load the UI on older webOS and explain missing Python 3 ([#11](https://github.com/vlad-sumkin/magic-mapper-webos/issues/11)) ([37c9332](https://github.com/vlad-sumkin/magic-mapper-webos/commit/37c93327f5e39c0132aef1d595ac15496a5af7c2))
+* make Back dismiss editing flows ([dce2fa3](https://github.com/vlad-sumkin/magic-mapper-webos/commit/dce2fa3b684dfcaa5b1eb349331fb4d8a64c96ab))
+* **packaging:** give webOS archives reproducible source timestamps ([da132dc](https://github.com/vlad-sumkin/magic-mapper-webos/commit/da132dce480f818cd9d09034f63910118d72b5fd))
+* preserve Back behavior on webOS 25 ([ebcf618](https://github.com/vlad-sumkin/magic-mapper-webos/commit/ebcf618e0f73c0595b4414edb8f72ade41d3cc25))
+* read the remote input device unbuffered so no event is delayed ([a79b53f](https://github.com/vlad-sumkin/magic-mapper-webos/commit/a79b53fc1cc3e4ef01a0705c772eac8229e53a3f))
+* recover passthrough writes when the input device node resets ([b8c020d](https://github.com/vlad-sumkin/magic-mapper-webos/commit/b8c020df663e211f7e05b1c8fe5c0de3adc57225))
+* **release:** refresh pending PRs and retry from tagged commits ([0c34914](https://github.com/vlad-sumkin/magic-mapper-webos/commit/0c34914b9986dcb4d2451bf521aeb6ef4ef4faa0))
+* **release:** update appinfo.json in release pull requests ([09d8176](https://github.com/vlad-sumkin/magic-mapper-webos/commit/09d81763d842bf74db7972354ff55754c041075d))
+* **runtime:** adopt upstream 1.1.0 Back passthrough ([292a03f](https://github.com/vlad-sumkin/magic-mapper-webos/commit/292a03fd3a1b52dd745cdca8916fefeab659d809))
+* **runtime:** clean up mappings after the last compatible app is removed ([#54](https://github.com/vlad-sumkin/magic-mapper-webos/issues/54)) ([968d662](https://github.com/vlad-sumkin/magic-mapper-webos/commit/968d6624b9759709ab76e42b4da814d9a1706a8a))
+* **runtime:** filter hidden services and input wrappers from app pickers ([b9aa3e6](https://github.com/vlad-sumkin/magic-mapper-webos/commit/b9aa3e672b867fb07d73e7f917a7498197617959))
+* **runtime:** make detailed Luna diagnostics opt-in ([#48](https://github.com/vlad-sumkin/magic-mapper-webos/issues/48)) ([7c3ebab](https://github.com/vlad-sumkin/magic-mapper-webos/commit/7c3ebab0cb43142fa2fc99e43956e83d5e785886))
+* **runtime:** preserve startup retries and refresh after refused removal ([b688f3e](https://github.com/vlad-sumkin/magic-mapper-webos/commit/b688f3e738ca2277a55c981f916e691f0adad071))
+* **runtime:** report Luna failures for mapped actions and app selection ([#43](https://github.com/vlad-sumkin/magic-mapper-webos/issues/43)) ([b0a6d15](https://github.com/vlad-sumkin/magic-mapper-webos/commit/b0a6d154a05e093be2609cdbdaa4675c538e6078))
+* **runtime:** report unknown startup scripts and clear stale diagnostics ([526afeb](https://github.com/vlad-sumkin/magic-mapper-webos/commit/526afeb46237c13f6cd546096633b3b7f9bf7ec7))
+* **runtime:** run the startup hook after Luma's Home takeover ([#5](https://github.com/vlad-sumkin/magic-mapper-webos/issues/5)) ([37a8f24](https://github.com/vlad-sumkin/magic-mapper-webos/commit/37a8f248966efa185aaaae1c14c2f3e2b0fe60fa))
+* **runtime:** support Home shortcuts and show saved app defaults ([bcd787e](https://github.com/vlad-sumkin/magic-mapper-webos/commit/bcd787e8e34524fbfa1d38490d60b548f8520f73))
+* **runtime:** wait for remote input at boot and confirm removal before cleanup ([4b3140c](https://github.com/vlad-sumkin/magic-mapper-webos/commit/4b3140ceb1eb2f903da4acd3c24a214a861cb30b))
+* serve a direct Homebrew index for older webOS clients ([69a0e7e](https://github.com/vlad-sumkin/magic-mapper-webos/commit/69a0e7e885feb9a23d7783258457a50b44ba6f35))
+* **webos:** keep Luna requests alive during uninstall on webOS 7–9 ([#51](https://github.com/vlad-sumkin/magic-mapper-webos/issues/51)) ([4bf996f](https://github.com/vlad-sumkin/magic-mapper-webos/commit/4bf996fd2cfa1f4c038190581acba7d5a12bf830))
+* **webos:** read multiline Luna replies and expose scoped diagnostics ([#44](https://github.com/vlad-sumkin/magic-mapper-webos/issues/44)) ([7c93fca](https://github.com/vlad-sumkin/magic-mapper-webos/commit/7c93fca617127cda88fc1497a682c0356fdd629e))
+
 ## [2.7.0](https://github.com/afonsojramos/magic-mapper-webos/compare/v2.6.5...v2.7.0) (2026-12-18)
 
 
