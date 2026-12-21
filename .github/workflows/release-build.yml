@@ -44,7 +44,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target main --title "$TAG" --notes "Magic Mapper fork with native root shell_command support (synced with upstream)."
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target main --title "$TAG" --notes "Форк Magic Mapper: полная русификация интерфейса и нативный запуск root-скриптов (shell_command). Синхронизировано с оригиналом ${TAG}."
           fi
           gh release upload "$TAG" dist/*.ipk dist/*.manifest.json dist/repo.json largeIcon.png \
             --repo "$GITHUB_REPOSITORY" --clobber

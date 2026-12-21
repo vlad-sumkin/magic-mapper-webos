@@ -100,23 +100,31 @@ jobs:
           cat /tmp/merge.log
           if [ "$RC" -ne 0 ]; then
             CONFLICTS="$(git diff --name-only --diff-filter=U || true)"
-            {
-              echo "Auto-sync with upstream \`${UPSTREAM_TAG}\` failed (exit \`${RC}\`)."
-              echo ""
-              if [ -n "$CONFLICTS" ]; then
+            if printf '%s\n' "$CONFLICTS" | grep -qx 'README.md'; then
+              git checkout --ours -- README.md
+              git add README.md
+            fi
+            REMAINING="$(git diff --name-only --diff-filter=U || true)"
+            if [ -z "$REMAINING" ]; then
+              git commit --no-edit
+            else
+              {
+                echo "Auto-sync with upstream \`${UPSTREAM_TAG}\` failed (exit \`${RC}\`)."
+                echo ""
                 echo "### Conflicting files"
                 echo '```'
-                echo "$CONFLICTS"
+                echo "$REMAINING"
                 echo '```'
-              fi
-              echo "### Tail of merge log"
-              echo '```'
-              tail -n 50 /tmp/merge.log
-              echo '```'
-            } > /tmp/issue-body.md
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "Auto-sync conflict: ${UPSTREAM_TAG}" --body-file /tmp/issue-body.md || true
-            git merge --abort || true
-            exit 1
+                echo "### Tail of merge log"
+                echo '```'
+                tail -n 50 /tmp/merge.log
+                echo '```'
+              } > /tmp/issue-body.md
+              cat /tmp/issue-body.md >> "$GITHUB_STEP_SUMMARY" || true
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "Auto-sync conflict: ${UPSTREAM_TAG}" --body-file /tmp/issue-body.md || true
+              git merge --abort || true
+              exit 1
+            fi
           fi
           git push origin HEAD:main
 
