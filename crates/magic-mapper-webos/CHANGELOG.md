@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0](https://github.com/vlad-sumkin/magic-mapper-webos/compare/magic-mapper-webos-v1.0.2...magic-mapper-webos-v1.1.0) (2026-12-21)
+
+
+### Features
+
+* add native root shell_command action and auto-sync workflow ([bdcf581](https://github.com/vlad-sumkin/magic-mapper-webos/commit/bdcf58180336b57523fbc1012ef2edd3da172325))
+
+
+### Bug Fixes
+
+* **webos:** keep Luna requests alive during uninstall on webOS 7–9 ([#51](https://github.com/vlad-sumkin/magic-mapper-webos/issues/51)) ([4bf996f](https://github.com/vlad-sumkin/magic-mapper-webos/commit/4bf996fd2cfa1f4c038190581acba7d5a12bf830))
+* **webos:** read multiline Luna replies and expose scoped diagnostics ([#44](https://github.com/vlad-sumkin/magic-mapper-webos/issues/44)) ([7c93fca](https://github.com/vlad-sumkin/magic-mapper-webos/commit/7c93fca617127cda88fc1497a682c0356fdd629e))
+
 ## [1.0.2](https://github.com/afonsojramos/magic-mapper-webos/compare/magic-mapper-webos-v1.0.1...magic-mapper-webos-v1.0.2) (2026-12-18)
 
 
