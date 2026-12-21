@@ -3,6 +3,7 @@ mod bridge;
 mod luna;
 use magic_mapper_runtime::editor as model;
 mod render;
+mod ru;
 mod sdl_events;
 #[cfg(all(target_os = "linux", target_arch = "arm"))]
 #[path = "../../../native/webos-compat.rs"]
@@ -225,7 +226,7 @@ fn main() -> Result<(), String> {
         if TV {
             "Magic Mapper"
         } else {
-            "Magic Mapper · Desktop preview"
+            "Magic Mapper · Предпросмотр"
         },
         if TV { 1920 } else { 1280 },
         if TV { 1080 } else { 720 },

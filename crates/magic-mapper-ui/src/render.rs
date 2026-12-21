@@ -1,4 +1,5 @@
 use crate::model::{HOME_ROWS, Model, Op, PANEL_ROWS, Request, text};
+use crate::ru;
 use fontdue::{Font, Metrics};
 use sdl2::{
     pixels::{Color, PixelFormatEnum},
@@ -244,7 +245,7 @@ impl<'a> Display<'a> {
         let title = match op {
             Op::Request(Request::Status) => {
                 self.center("!", Rect::new(1264, y - 15, 26, 28), 21, true, LIME)?;
-                "STARTUP"
+                "АВТОЗАПУСК"
             }
             Op::Request(Request::Settings(_)) => {
                 self.rect(Rect::new(1269, y - 12, 14, 24), LIME)?;
@@ -255,11 +256,11 @@ impl<'a> Display<'a> {
                         self.rect(Rect::new(x, y + dy, 2, 2), LIME)?;
                     }
                 }
-                "REMOTE"
+                "ПУЛЬТ"
             }
             Op::Request(Request::Install | Request::Start | Request::Stop) => {
                 self.sliders(1264, y, LIME)?;
-                "MAPPER"
+                "МАППЕР"
             }
             Op::Uninstall => {
                 self.rect(Rect::new(1268, y - 5, 16, 16), LIME)?;
@@ -269,7 +270,7 @@ impl<'a> Display<'a> {
                 }
                 self.rect(Rect::new(1266, y - 8, 20, 2), LIME)?;
                 self.rect(Rect::new(1273, y - 11, 6, 2), LIME)?;
-                "MAINTENANCE"
+                "ОБСЛУЖИВАНИЕ"
             }
             _ => return Ok(()),
         };
@@ -282,76 +283,70 @@ impl<'a> Display<'a> {
         self.line("Magic Mapper", (157, 92), 600, 22, true, WHITE)?;
         let state = if model.status.is_null() {
             if model.busy {
-                "Checking"
+                "Проверка"
             } else {
-                "Unavailable"
+                "Недоступен"
             }
         } else if model.running() {
-            "Running"
+            "Активен"
         } else if model.waiting_for_remote() {
-            "Waiting for remote"
+            "Ожидание пульта"
         } else if model.installed() {
-            "Stopped"
+            "Остановлен"
         } else {
-            "Not set up"
+            "Не настроен"
         };
         let x = 1736 - self.width(state, 18, false);
         self.rect(
             Rect::new(x - 22, 80, 10, 10),
             if model.running() { LIME } else { MUTE },
         )?;
-        self.line(state, (x, 91), 200, 18, false, MUTE)?;
+        self.line(state, (x, 91), 260, 18, false, MUTE)?;
         let hot = model.focus == 0;
         self.button(0, Rect::new(1768, 56, 56, 56), hot, SURFACE)?;
         self.sliders(1784, 84, if hot { DARK } else { WHITE })?;
-        self.line("Remote buttons", (96, 209), 1300, 52, true, WHITE)?;
+        self.line("Кнопки пульта", (96, 209), 1300, 52, true, WHITE)?;
         let count = model.main.len() - 2;
-        let setup = "Setup runs the mapper as root and listens for your first button. The mapper and a cleanup check run at startup.";
+        let setup = "Настройка запустит маппер от root и перейдёт к выбору первой кнопки. Автозапуск и проверка очистки добавятся при старте ТВ.";
         if let Some(warning) = model.mapper_warning() {
-            self.line(warning, (96, 246), 1400, 19, true, LIME)?;
+            let text = ru::tr_dynamic(warning);
+            self.line(&text, (96, 246), 1400, 19, true, LIME)?;
         } else {
-            self.line(
-                &format!(
-                    "{count} button{} changed",
-                    if count == 1 { "" } else { "s" }
-                ),
-                (96, 246),
-                920,
-                19,
-                false,
-                MUTE,
-            )?;
+            self.line(&ru::buttons_changed(count), (96, 246), 920, 19, false, MUTE)?;
         }
-        let primary = Rect::new(1560, 174, 264, 68);
+        let primary = Rect::new(1514, 174, 310, 68);
         self.button(1, primary, model.focus == 1, WHITE)?;
         let title = if model.status.is_null() && model.busy {
-            "Checking…".into()
+            "Проверка…".into()
         } else if model.running() && model.installed() {
-            "Map Button".into()
+            "Назначить кнопку".into()
         } else {
-            model.main[1].title.clone()
+            ru::tr(&model.main[1].title).to_owned()
         };
         self.center(&title, primary, 20, true, DARK)?;
         self.rect(Rect::new(96, 290, 1728, 1), LINE)?;
         if count == 0 {
             let (heading, copy) = if model.status.is_null() {
                 (
-                    "Connect to the mapper",
-                    "Homebrew Channel must be running as root.",
+                    "Подключение к мапперу",
+                    "Homebrew Channel должен быть запущен от root.",
                 )
             } else if !model.installed() {
-                ("Set up your remote", setup)
+                ("Настройте пульт", setup)
             } else if model.waiting_for_remote() {
                 (
-                    "Waiting for the remote",
-                    "The mapper will start when the TV detects your remote.",
+                    "Ожидание пульта",
+                    "Маппер запустится, как только ТВ обнаружит пульт.",
                 )
             } else if !model.running() {
-                ("Mapper stopped", "Start the mapper to change a button.")
+                (
+                    "Маппер остановлен",
+                    "Запустите маппер, чтобы изменить кнопки.",
+                )
             } else {
                 (
-                    "Choose your first button",
-                    "Select Map Button, then press the button you want to change.",
+                    "Выберите первую кнопку",
+                    "Нажмите «Назначить кнопку», затем нажмите нужную кнопку на пульте.",
                 )
             };
             self.line(heading, (96, 413), 1500, 32, true, WHITE)?;
@@ -370,9 +365,11 @@ impl<'a> Display<'a> {
             let r = Rect::new(96, y, 1728, 96);
             self.button(index, r, focused, SURFACE)?;
             let fg = if focused { DARK } else { WHITE };
-            self.line(&row.title, (126, y + 57), 340, 22, true, fg)?;
+            let row_title = ru::tr_dynamic(&row.title);
+            let row_detail = ru::tr_dynamic(&row.detail);
+            self.line(&row_title, (126, y + 57), 340, 22, true, fg)?;
             self.line(
-                &row.detail,
+                &row_detail,
                 (480, y + 56),
                 1240,
                 19,
@@ -387,7 +384,7 @@ impl<'a> Display<'a> {
             if count > 0 && !model.installed() {
                 setup
             } else {
-                "OK   Select          Back   Close          ↑ ↓   Navigate"
+                "OK   Выбрать          Назад   Закрыть          ↑ ↓   Навигация"
             },
             (96, footer),
             1250,
@@ -413,12 +410,12 @@ impl<'a> Display<'a> {
         if let Some(prompt) = &model.discovery {
             let (title, hint) = match prompt {
                 crate::model::DiscoveryPrompt::Source => (
-                    "Press a remote button",
-                    "Press and release the button you want to change.",
+                    "Нажмите кнопку на пульте",
+                    "Нажмите и отпустите кнопку, которую хотите переназначить.",
                 ),
                 crate::model::DiscoveryPrompt::Target => (
-                    "Press the target button",
-                    "The first button will act like this one.",
+                    "Нажмите целевую кнопку",
+                    "Первая кнопка будет работать как эта.",
                 ),
             };
             self.rect(Rect::new(544, 342, 832, 396), PANEL)?;
@@ -432,7 +429,7 @@ impl<'a> Display<'a> {
             self.center(title, Rect::new(570, 497, 780, 62), 38, true, WHITE)?;
             self.center(hint, Rect::new(570, 565, 780, 44), 23, false, MUTE)?;
             self.center(
-                "Back   Cancel",
+                "Назад   Отмена",
                 Rect::new(570, 653, 780, 42),
                 19,
                 true,
@@ -444,9 +441,13 @@ impl<'a> Display<'a> {
         let Some(p) = model.panels.last() else {
             return Ok(());
         };
-        self.line(&p.eyebrow, (1264, 85), 592, 17, true, LIME)?;
-        self.line(&p.title, (1264, 148), 592, 38, false, WHITE)?;
-        self.wrapped(&p.hint, (1264, 196), 592, 19, 3, MUTE)?;
+        let eyebrow = ru::tr_dynamic(&p.eyebrow).to_uppercase();
+        let panel_title = ru::tr_dynamic(&p.title);
+        let panel_hint = ru::tr_dynamic(&p.hint);
+        self.line(&eyebrow, (1264, 85), 592, 17, true, LIME)?;
+        self.line(&panel_title, (1264, 148), 592, 38, false, WHITE)?;
+        self.wrapped(&panel_hint, (1264, 196), 592, 19, 3, MUTE)?;
+        let is_log_panel = p.title == "What the mapper sees";
         let start = p.start;
         let overview = matches!(
             p.rows.first().map(|r| &r.op),
@@ -486,25 +487,39 @@ impl<'a> Display<'a> {
             let sub = if focus { LINE } else { MUTE };
             let rect = Rect::new(1264, y, 592, if compact { 74 } else { 88 });
             self.button(i, rect, focus, PANEL)?;
+            let row_title = if is_log_panel {
+                if row.title == "No log entries yet" {
+                    std::borrow::Cow::Borrowed("Записей в журнале пока нет")
+                } else {
+                    std::borrow::Cow::Borrowed(row.title.as_str())
+                }
+            } else {
+                ru::tr_dynamic(&row.title)
+            };
+            let row_detail = if is_log_panel {
+                std::borrow::Cow::Borrowed(row.detail.as_str())
+            } else {
+                ru::tr_dynamic(&row.detail)
+            };
             self.line(
-                &row.title,
+                &row_title,
                 (
                     1282,
-                    y + if inline || row.detail.is_empty() {
+                    y + if inline || row_detail.is_empty() {
                         52
                     } else {
                         32
                     } - if compact { 5 } else { 0 },
                 ),
-                ROW_TITLE_WIDTH,
+                if inline { 248 } else { ROW_TITLE_WIDTH },
                 ROW_TITLE_SIZE,
                 true,
                 fg,
             )?;
             if inline {
-                let width = self.width(&row.detail, 18, false).min(348);
+                let width = self.width(&row_detail, 18, false).min(310);
                 self.line(
-                    &row.detail,
+                    &row_detail,
                     (1794 - width, y + 52),
                     width + 18,
                     18,
@@ -513,7 +528,7 @@ impl<'a> Display<'a> {
                 )?;
             } else {
                 self.wrapped(
-                    &row.detail,
+                    &row_detail,
                     (1282, y + if compact { 54 } else { 57 }),
                     516,
                     16,
@@ -530,7 +545,7 @@ impl<'a> Display<'a> {
             y = rect.bottom() + 6;
         }
         self.line(
-            "Back   Return      OK   Select",
+            "Назад   Вернуться      OK   Выбрать",
             (1264, 997),
             450,
             18,
@@ -556,7 +571,14 @@ impl<'a> Display<'a> {
         self.targets.clear();
         self.rect(Rect::new(0, 0, 1920, 1080), Color::RGBA(0, 0, 0, 182))?;
         self.rect(Rect::new(274, 136, 1372, 788), PANEL)?;
-        self.line(text(&k.field["label"]), (336, 221), 1200, 34, true, WHITE)?;
+        self.line(
+            ru::tr(text(&k.field["label"])),
+            (336, 221),
+            1200,
+            34,
+            true,
+            WHITE,
+        )?;
         let raw = k.value.replace('\n', " ↵ ");
         let mut offset = raw.len().saturating_sub(360);
         while !raw.is_char_boundary(offset) {
@@ -576,9 +598,15 @@ impl<'a> Display<'a> {
             };
             let rect = Rect::new(x, y, w, 70);
             self.button(i, rect, i == k.focus, SURFACE)?;
-            self.center(key, rect, 23, true, if i == k.focus { DARK } else { WHITE })?;
+            self.center(
+                ru::keyboard_key(key),
+                rect,
+                23,
+                true,
+                if i == k.focus { DARK } else { WHITE },
+            )?;
         }
-        self.line("Back   Discard edits", (336, 855), 900, 19, false, MUTE)?;
+        self.line("Назад   Отменить ввод", (336, 855), 900, 19, false, MUTE)?;
         Ok(())
     }
     pub fn draw(&mut self, model: &Model) -> DrawResult {
@@ -594,11 +622,11 @@ impl<'a> Display<'a> {
         }
         self.keyboard(model)?;
         let message = if !model.error.is_empty() {
-            model.error.as_str()
+            ru::tr_dynamic(&model.error)
         } else if model.busy && !model.status.is_null() && model.discovery.is_none() {
-            "Working…"
+            std::borrow::Cow::Borrowed("Выполняется…")
         } else {
-            model.toast.as_str()
+            ru::tr_dynamic(&model.toast)
         };
         if !message.is_empty() {
             let r = Rect::new(96, 990, 1060, 62);
@@ -610,7 +638,7 @@ impl<'a> Display<'a> {
                     Color::RGB(255, 182, 154)
                 },
             )?;
-            self.line(message, (118, 1029), 1016, 20, true, DARK)?;
+            self.line(&message, (118, 1029), 1016, 20, true, DARK)?;
         }
         Ok(())
     }
