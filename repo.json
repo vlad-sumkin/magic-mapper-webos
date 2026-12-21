@@ -1,0 +1,29 @@
+{
+  "packages": [
+    {
+      "iconUri": "https://github.com/vlad-sumkin/magic-mapper-webos/releases/latest/download/largeIcon.png",
+      "id": "com.github.afonsojramos.magicmapper",
+      "manifest": {
+        "appDescription": "Discover, disable, and remap LG Magic Remote buttons from the TV",
+        "iconUri": "https://github.com/vlad-sumkin/magic-mapper-webos/releases/latest/download/largeIcon.png",
+        "id": "com.github.afonsojramos.magicmapper",
+        "ipkHash": {
+          "sha256": "47ce377ca66aab6182af23311ebc13f963211d9347dd1eacd66272d383bf2f7d"
+        },
+        "ipkUrl": "https://github.com/vlad-sumkin/magic-mapper-webos/releases/download/v2.7.0/com.github.afonsojramos.magicmapper_2.7.0_arm.ipk",
+        "rootRequired": true,
+        "sourceUrl": "https://github.com/vlad-sumkin/magic-mapper-webos",
+        "title": "Magic Mapper",
+        "type": "native",
+        "version": "2.7.0"
+      },
+      "title": "Magic Mapper"
+    }
+  ],
+  "paging": {
+    "count": 1,
+    "itemsTotal": 1,
+    "maxPage": 1,
+    "page": 1
+  }
+}
