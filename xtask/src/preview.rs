@@ -278,7 +278,7 @@ impl Preview<'_> {
             "left,left",
             HOME,
         ])?;
-        let preset = "ok,key=398,down,down,down,ok,down,down,down,down,down,down,ok,expect=Home Assistant,ok,text=demo";
+        let preset = "ok,key=398,down,down,down,ok,down,down,down,down,down,down,down,ok,expect=Home Assistant,ok,text=demo";
         self.ui(&[
             preset,
             DONE,
