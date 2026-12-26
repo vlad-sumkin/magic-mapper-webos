@@ -481,6 +481,16 @@ fn tr_catalog2(s: &str) -> &str {
         }
         "Shell command" => "Команда shell",
         "Run in background" => "Запускать в фоне",
+        "Toggle Bluetooth audio device" => "Переключить Bluetooth-аудио",
+        "Connect or disconnect a paired Bluetooth audio device by address and restore TV speakers on disconnect." => {
+            "Подключить или отключить сопряжённое Bluetooth-аудио по адресу и вернуть звук на выбранный выход."
+        }
+        "Device address" => "Адрес устройства",
+        "Output after disconnect" => "Выход звука после отключения",
+        "TV speakers" => "Динамики ТВ",
+        "Optical" => "Оптический выход",
+        "External speaker" => "Внешняя акустика",
+        "Wired headphones" => "Проводные наушники",
         // Compact labels used in describe()
         "Energy saving" => "Энергосбережение",
         "Dynamic Tone Mapping" => "Тон-маппинг HDR",
@@ -661,6 +671,7 @@ mod tests {
             "PATCH",
             "DELETE",
             "HGiG",
+            "HDMI ARC",
             "Home Assistant",
         ];
         let catalog: Value =

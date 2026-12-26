@@ -85,14 +85,28 @@ pub fn execute(tv: &impl Services, action: &Action) -> Result<()> {
             set(tv,json!({"backlight":value}))?;
             notify(format!("OLED Backlight: {value}"))
         }
-        "cycle_energy_mode"|"set_energy_mode"=>{
-            let mode=if let Some(mode)=v["mode"].as_str(){mode}else{
-                let current=picture(tv)?;
-                let mut modes=["max","med","min","off"];
-                if v["reverse_order"]==true {modes.reverse();}
-                modes[modes.iter().position(|&m|current["energySaving"]==m).map_or(0,|i|(i+1)%modes.len())]
-            };
+        "set_energy_mode"=>{
+            let mode=text("mode");
             set(tv,json!({"energySaving":mode}))?;
+            notify(format!("Energy mode: {mode}"))
+        }
+        "cycle_energy_mode"=>{
+            let current=picture(tv)?;
+            let mut modes=["max","med","min","off"];
+            if v["reverse_order"]==true {modes.reverse();}
+            let start=modes.iter().position(|&m|current["energySaving"]==m).map_or(0,|i|i+1);
+            // Some models refuse a mode (the LG HU70 projector refuses "off"). Skip refused
+            // modes so the cycle keeps moving, but stop on timeouts and other failures.
+            let mut mode=Err(Error::Rejected);
+            for candidate in (0..modes.len()).map(|i|modes[(start+i)%modes.len()]) {
+                if current["energySaving"]==candidate {continue;}
+                match set(tv,json!({"energySaving":candidate})) {
+                    Ok(())=>{mode=Ok(candidate);break;}
+                    Err(Error::Rejected)=>continue,
+                    Err(e)=>return Err(e),
+                }
+            }
+            let mode=mode?;
             notify(format!("Energy mode: {mode}"))
         }
         "toggle_eye_comfort"=>{
@@ -137,6 +151,26 @@ pub fn execute(tv: &impl Services, action: &Action) -> Result<()> {
             v["background"].as_bool().unwrap_or(true),
             Duration::from_secs_f64(v["timeout"].as_f64().unwrap_or(15.0)),
         ),
+        "toggle_bluetooth_audio"=>{
+            let address=text("address").to_ascii_lowercase();
+            let output=v["disconnect_output"].as_str().unwrap_or("tv_speaker");
+            let status=tv.luna("com.webos.service.bluetooth2/a2dp/getStatus",json!({"address":&address}))?;
+            let connected=status["connected"].as_bool().ok_or(Error::InvalidResponse)?;
+            if connected {
+                tv.press(code("pause").unwrap())?;
+                tv.luna("com.webos.service.bluetooth2/a2dp/disconnect",json!({"address":&address}))?;
+                // webOS 4 has no audio/setSoundOutput ("Unknown method", a refusal). Its
+                // apiadapter changeSoundOutput takes the same output values.
+                match tv.luna("com.webos.service.audio/setSoundOutput",json!({"soundOutput":output})) {
+                    Err(Error::Rejected)=>tv.luna("com.webos.service.apiadapter/audio/changeSoundOutput",json!({"output":output})),
+                    other=>other,
+                }?;
+                notify("Bluetooth audio: disconnected".into())
+            } else {
+                tv.luna("com.webos.service.bluetooth2/a2dp/connect",json!({"address":&address}))?;
+                notify("Bluetooth audio: connected".into())
+            }
+        }
         _=>Err(Error::Missing)
     }
 }
