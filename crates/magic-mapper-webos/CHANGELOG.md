@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.2](https://github.com/afonsojramos/magic-mapper-webos/compare/magic-mapper-webos-v1.2.1...magic-mapper-webos-v1.2.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **webos:** describe the Luna call behind the final error in debug output ([#81](https://github.com/afonsojramos/magic-mapper-webos/issues/81)) ([91e03bd](https://github.com/afonsojramos/magic-mapper-webos/commit/91e03bd88ac568d31dad6d51be6113f513c61151))
+
+## [1.2.1](https://github.com/afonsojramos/magic-mapper-webos/compare/magic-mapper-webos-v1.2.0...magic-mapper-webos-v1.2.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **webos:** route Bluetooth audio through LG Sound Out on connect ([#75](https://github.com/afonsojramos/magic-mapper-webos/issues/75)) ([5ca4717](https://github.com/afonsojramos/magic-mapper-webos/commit/5ca4717d7a438dd0560a602c8298f4c8ba010ae5))
+
 ## [1.2.0](https://github.com/afonsojramos/magic-mapper-webos/compare/magic-mapper-webos-v1.1.1...magic-mapper-webos-v1.2.0) (2026-12-26)
 
 

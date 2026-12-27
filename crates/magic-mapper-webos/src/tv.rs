@@ -1,5 +1,6 @@
 use crate::{
     Error, Result, Services,
+    actions::BT_AUDIO_CONNECT,
     process::{self, Input},
 };
 use serde_json::Value;
@@ -65,15 +66,37 @@ fn response(mut stream: &[u8]) -> Option<Value> {
     last
 }
 
-fn parse_reply(success: bool, stdout: &[u8], stderr: &[u8]) -> (Result<Value>, Option<i64>) {
+fn parse_reply(
+    endpoint: &str,
+    success: bool,
+    stdout: &[u8],
+    stderr: &[u8],
+) -> (Result<Value>, Option<i64>) {
     if let Some(v) = response(stderr).or_else(|| response(stdout)) {
         if v["returnValue"] == false {
+            // A refusal or timeout may follow a delivered connect request. Only
+            // explicit LS2 lookup failures are safe to retry via the A2DP API.
+            let missing = endpoint == BT_AUDIO_CONNECT
+                && matches!(
+                    v["errorText"].as_str().map(|s| s.trim_end_matches('.')),
+                    Some(
+                        "Service does not exist: com.webos.service.btaudiosrc"
+                            | r#"Unknown method "connect" for category "/""#
+                    )
+                );
             return (
-                Err(Error::Rejected),
+                Err(if missing {
+                    Error::Missing
+                } else {
+                    Error::Rejected
+                }),
                 v["errorCode"]
                     .as_i64()
                     .or_else(|| v["errorCode"].as_str()?.parse().ok()),
             );
+        }
+        if endpoint == BT_AUDIO_CONNECT && v["returnValue"] != true {
+            return (Err(Error::InvalidResponse), None);
         }
         return (Ok(v), None);
     }
@@ -88,15 +111,19 @@ fn parse_reply(success: bool, stdout: &[u8], stderr: &[u8]) -> (Result<Value>, O
 }
 
 pub fn luna_reply(success: bool, stdout: &[u8], stderr: &[u8]) -> Result<Value> {
-    parse_reply(success, stdout, stderr).0
+    parse_reply("", success, stdout, stderr).0
 }
 
 #[derive(Default)]
 struct Trace {
     call: Option<LunaCall>,
+    /// Failed calls in order, so the one behind the final error can be found
+    /// when `call` kept an earlier failure.
+    failed: Vec<LunaCall>,
     bluetooth_failed: bool,
 }
 
+#[derive(Clone, Copy)]
 struct LunaCall {
     failure: Option<Error>,
     endpoint: &'static str,
@@ -160,12 +187,21 @@ impl Tv {
         };
         operation(&tv).map_err(|error| {
             let trace = trace.lock().unwrap();
-            if !trace.bluetooth_failed
-                && error != Error::Cancelled
-                && let Some(call) = &trace.call
-                && call.failure.unwrap_or(Error::InvalidResponse) == error
-            {
-                return call.describe(self.major, error);
+            if !trace.bluetooth_failed && error != Error::Cancelled {
+                let latest = trace
+                    .call
+                    .filter(|call| call.failure.unwrap_or(Error::InvalidResponse) == error);
+                let failed = || {
+                    trace
+                        .failed
+                        .iter()
+                        .rev()
+                        .find(|call| call.failure == Some(error))
+                        .copied()
+                };
+                if let Some(call) = latest.or_else(failed) {
+                    return call.describe(self.major, error);
+                }
             }
             error.to_string()
         })
@@ -204,24 +240,33 @@ impl Tv {
             .ok()
             .map(|o| (o.success, o.stdout.len(), o.stderr.len()));
         let (result, code) = match output {
-            Ok(out) => parse_reply(out.success, &out.stdout, &out.stderr),
+            Ok(out) => parse_reply(endpoint, out.success, &out.stdout, &out.stderr),
             Err(error) => (Err(error), None),
         };
         if let Some(trace) = &self.trace {
             let mut trace = trace.lock().unwrap();
             // The CEC action always releases the key, even after a failed press.
             // Its first error takes precedence over the release result.
+            let call = LunaCall {
+                failure: result.as_ref().err().copied(),
+                endpoint,
+                sizes,
+                code,
+            };
+            if call.failure.is_some() {
+                // An operation makes a handful of calls. Keep the newest failures
+                // if a runaway loop makes more.
+                if trace.failed.len() == 16 {
+                    trace.failed.remove(0);
+                }
+                trace.failed.push(call);
+            }
             if !trace
                 .call
                 .as_ref()
                 .is_some_and(|call| call.endpoint == endpoint && call.failure.is_some())
             {
-                trace.call = Some(LunaCall {
-                    failure: result.as_ref().err().copied(),
-                    endpoint,
-                    sizes,
-                    code,
-                });
+                trace.call = Some(call);
             }
         }
         result
@@ -545,6 +590,30 @@ fn reads_timing_replies_and_regular_luna_responses() {
 }
 
 #[test]
+fn only_explicit_sound_out_lookup_failures_allow_a_second_connect() {
+    let missing = br#"{"returnValue":false,"errorCode":-1,"errorText":"Service does not exist: com.webos.service.btaudiosrc."}"#;
+    let unknown = br#"timingServiceResponse {"returnValue":false,"errorCode":-1,"errorText":"Unknown method \"connect\" for category \"/\""}"#;
+    let denied = br#"{"returnValue":false,"errorCode":-1,"errorText":"Access denied"}"#;
+    assert_eq!(
+        parse_reply(BT_AUDIO_CONNECT, false, missing, b"").0,
+        Err(Error::Missing)
+    );
+    assert_eq!(
+        parse_reply(BT_AUDIO_CONNECT, true, b"", unknown).0,
+        Err(Error::Missing)
+    );
+    assert_eq!(
+        parse_reply(BT_AUDIO_CONNECT, true, denied, b"").0,
+        Err(Error::Rejected)
+    );
+    assert_eq!(
+        parse_reply(BT_AUDIO_CONNECT, true, b"{}", b"").0,
+        Err(Error::InvalidResponse)
+    );
+    assert_eq!(luna_reply(false, missing, b""), Err(Error::Rejected));
+}
+
+#[test]
 fn multiline_reply_uses_the_outer_result() {
     assert_eq!(
         luna_reply(
@@ -604,6 +673,27 @@ fn diagnostics_are_scoped_and_exclude_service_text() {
         tv.diagnose::<()>(|_| Err(Error::Missing)),
         Err(Error::Missing.to_string())
     );
+}
+
+#[test]
+fn describe_the_failure_that_ended_the_operation() {
+    // Energy cycling skips a refused mode, then a later attempt can time out.
+    // The refusal is stored first, but the timeout is the reported error.
+    let tv = Tv::new(4, Default::default());
+    let refused = Ok(process::Output {
+        success: true,
+        stdout: br#"{"returnValue":false,"errorCode":-7}"#.to_vec(),
+        stderr: vec![],
+    });
+    let reason = tv
+        .diagnose(|t| {
+            let _ = t.finish_query("setSystemSettings", refused);
+            t.finish_query("setSystemSettings", Err(Error::Deadline))
+        })
+        .unwrap_err();
+    assert!(reason.starts_with(&Error::Deadline.to_string()), "{reason}");
+    assert!(reason.contains("setSystemSettings"), "{reason}");
+    assert!(!reason.contains("errorCode=-7"), "{reason}");
 }
 
 #[test]
