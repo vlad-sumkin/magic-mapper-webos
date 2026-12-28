@@ -471,6 +471,8 @@ fn tr_catalog2(s: &str) -> &str {
         "Volume up" => "Громкость +",
         "Volume down" => "Громкость -",
         "Set picture backlight" => "Задать подсветку OLED",
+        "Disable notifications" => "Отключить уведомления",
+        "Enable notifications" => "Включить уведомления",
         "Payload (JSON)" => "Параметры (JSON)",
         "Run a root shell script" => "Выполнить root-скрипт (shell)",
         "Execute any shell command or script as root via /bin/sh -c." => {
@@ -491,6 +493,11 @@ fn tr_catalog2(s: &str) -> &str {
         "Optical" => "Оптический выход",
         "External speaker" => "Внешняя акустика",
         "Wired headphones" => "Проводные наушники",
+        "Set sound output" => "Выбрать аудиовыход",
+        "Switch TV audio output to speakers, optical, HDMI ARC, or headphones." => {
+            "Переключить звук ТВ на динамики, оптику, HDMI ARC или наушники."
+        }
+        "Sound output" => "Аудиовыход",
         // Compact labels used in describe()
         "Energy saving" => "Энергосбережение",
         "Dynamic Tone Mapping" => "Тон-маппинг HDR",

@@ -111,7 +111,7 @@ ares-install --device <имя_тв> <package.ipk>
 ## Home Assistant и Luna-сервисы
 
 - **Home Assistant**: выберите **«Устройства и автоматизация → Home Assistant»**, укажите ID вебхука после `/api/webhook/` и нажмите **«Проверить действие»** для теста без сохранения.
-- **Luna-сервис**: доступны безопасные вызовы `turnOnScreen`, `turnOffScreen`, `createToast`, `setVolume`, `setMute`, `volumeUp`, `volumeDown` и `setSystemSettings` (подсветка OLED).
+- **Luna-сервис**: доступны безопасные вызовы `turnOnScreen`, `turnOffScreen`, `createToast`, `setVolume`, `setMute`, `volumeUp`, `volumeDown`, `setSystemSettings` (подсветка OLED), а также `disable` / `enable` уведомлений (`com.webos.notification`).
 
 ## Резервная копия, конфликты и диагностика
 

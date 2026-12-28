@@ -79,7 +79,7 @@ fn service_calls_match_recorded_python_actions() {
         .filter(|id| {
             !matches!(
                 *id,
-                "luna_call" | "shell_command" | "toggle_bluetooth_audio"
+                "luna_call" | "set_sound_output" | "shell_command" | "toggle_bluetooth_audio"
             )
         })
         .collect();
@@ -205,6 +205,14 @@ fn every_catalog_action_uses_its_tv_contract() {
                 ["com.webos.notification/createToast",{"message":"Bluetooth audio: connecting"}]
             ]),
         ),
+        (
+            "set_sound_output",
+            json!({"output":"external_arc","notifications":true}),
+            json!([
+                ["com.webos.service.audio/setSoundOutput",{"soundOutput":"external_arc"}],
+                ["com.webos.notification/createToast",{"message":"Sound output: HDMI ARC"}]
+            ]),
+        ),
     ];
     let picture = [
         ("increase_oled_light", json!({}), json!({"backlight":100})),
@@ -291,6 +299,19 @@ fn every_catalog_action_uses_its_tv_contract() {
             ["com.webos.notification/createToast",{"message":"Bluetooth audio: disconnected"}]
         ]),
     );
+    for endpoint in [
+        "com.webos.notification/disable",
+        "com.webos.notification/enable",
+    ] {
+        assert_eq!(
+            json!(tv.run(
+                "luna_call",
+                json!({"endpoint": format!("luna://{endpoint}"), "payload": {}})
+            )),
+            json!([[endpoint, {}]]),
+            "{endpoint}"
+        );
+    }
 }
 
 fn energy_tv(current: &str, refused: &[&str], refusal: Error) -> Mock {
@@ -382,6 +403,50 @@ fn bluetooth_audio_only_retries_a_missing_sound_out_method() {
             assert_eq!(result, Ok(()));
             expected.push(json!(["com.webos.service.bluetooth2/a2dp/connect",{"address":address}]));
             expected.push(json!(["com.webos.notification/createToast",{"message":"Bluetooth audio: connecting"}]));
+        } else {
+            assert_eq!(result, Err(error));
+        }
+        assert_eq!(tv.calls.take(), expected, "{error:?}");
+    }
+}
+
+#[test]
+fn set_sound_output_falls_back_to_webos4_api_only_on_refusal() {
+    let action = Action::parse(&json!({
+        "function":"set_sound_output",
+        "inputs":{"output":"external_optical","notifications":true}
+    }))
+    .unwrap();
+    for error in [
+        Error::Rejected,
+        Error::Deadline,
+        Error::Missing,
+        Error::InvalidResponse,
+        Error::Cancelled,
+    ] {
+        let tv = Mock {
+            major: 4,
+            reply: json!({"returnValue":true}),
+            bluetooth_active: false,
+            refused: vec![json!("com.webos.service.audio/setSoundOutput")],
+            refusal: error,
+            calls: Default::default(),
+        };
+        let result = execute(&tv, &action);
+        let mut expected = vec![json!([
+            "com.webos.service.audio/setSoundOutput",
+            {"soundOutput":"external_optical"}
+        ])];
+        if error == Error::Rejected {
+            assert_eq!(result, Ok(()));
+            expected.push(json!([
+                "com.webos.service.apiadapter/audio/changeSoundOutput",
+                {"output":"external_optical"}
+            ]));
+            expected.push(json!([
+                "com.webos.notification/createToast",
+                {"message":"Sound output: Optical"}
+            ]));
         } else {
             assert_eq!(result, Err(error));
         }

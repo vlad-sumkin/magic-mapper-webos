@@ -46,6 +46,33 @@ fn set(tv: &impl Services, settings: Value) -> Result<()> {
     .map(|_| ())
 }
 
+fn set_sound_output(tv: &impl Services, output: &str) -> Result<()> {
+    // webOS 4 has no audio/setSoundOutput ("Unknown method", a refusal). Its
+    // apiadapter changeSoundOutput takes the same output values.
+    match tv.luna(
+        "com.webos.service.audio/setSoundOutput",
+        json!({"soundOutput":output}),
+    ) {
+        Err(Error::Rejected) => tv.luna(
+            "com.webos.service.apiadapter/audio/changeSoundOutput",
+            json!({"output":output}),
+        ),
+        other => other,
+    }
+    .map(|_| ())
+}
+
+fn sound_output_label(output: &str) -> &str {
+    match output {
+        "tv_speaker" => "TV speakers",
+        "external_optical" => "Optical",
+        "external_arc" => "HDMI ARC",
+        "external_speaker" => "External speaker",
+        "headphone" => "Wired headphones",
+        _ => output,
+    }
+}
+
 /// Only validated catalog actions reach this dispatcher. Optional fields use
 /// legacy runtime defaults when absent, not the editor defaults for new actions.
 pub fn execute(tv: &impl Services, action: &Action) -> Result<()> {
@@ -153,6 +180,11 @@ pub fn execute(tv: &impl Services, action: &Action) -> Result<()> {
             v["background"].as_bool().unwrap_or(true),
             Duration::from_secs_f64(v["timeout"].as_f64().unwrap_or(15.0)),
         ),
+        "set_sound_output"=>{
+            let output=text("output");
+            set_sound_output(tv,output)?;
+            notify(format!("Sound output: {}",sound_output_label(output)))
+        }
         "toggle_bluetooth_audio"=>{
             let address=text("address").to_ascii_lowercase();
             let output=v["disconnect_output"].as_str().unwrap_or("tv_speaker");
@@ -161,12 +193,7 @@ pub fn execute(tv: &impl Services, action: &Action) -> Result<()> {
             if connected {
                 tv.press(code("pause").unwrap())?;
                 tv.luna("com.webos.service.bluetooth2/a2dp/disconnect",json!({"address":&address}))?;
-                // webOS 4 has no audio/setSoundOutput ("Unknown method", a refusal). Its
-                // apiadapter changeSoundOutput takes the same output values.
-                match tv.luna("com.webos.service.audio/setSoundOutput",json!({"soundOutput":output})) {
-                    Err(Error::Rejected)=>tv.luna("com.webos.service.apiadapter/audio/changeSoundOutput",json!({"output":output})),
-                    other=>other,
-                }?;
+                set_sound_output(tv,output)?;
                 notify("Bluetooth audio: disconnected".into())
             } else {
                 // LG Sound Out also routes audio. A raw A2DP link can leave the TV
